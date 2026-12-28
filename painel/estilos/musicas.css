@@ -1,0 +1,25 @@
+.musicas-interacao { border:1px solid #d8e2ed; border-radius:12px; margin-bottom:16px; background:#f7f9fc; }
+.musicas-interacao summary { display:flex; align-items:center; gap:12px; padding:14px 16px; cursor:pointer; font-weight:600; list-style:none; }
+.musicas-interacao summary::-webkit-details-marker { display:none; }
+.musicas-seta { margin-left:auto; font-size:22px; transition:transform .2s; }
+.musicas-interacao[open] .musicas-seta { transform:rotate(180deg); }
+.musicas-interacao .interacao-musica-configuracao { border:0; border-top:1px solid #d8e2ed; border-radius:0 0 12px 12px; margin:0; }
+.musicas-ferramentas { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px; align-items:center; }
+#musica-busca { flex:1; min-width:200px; width:auto; }
+.musicas-layout { display:grid; gap:20px; }
+.musicas-layout #musica-form { max-width:760px; width:100%; box-sizing:border-box; }
+#musica-form .musica-preview-admin { max-height:120px; }
+#musica-busca-total { font-size:12px; font-weight:400; color:#667085; }
+#lista-musicas { max-height:none; overflow:visible; }
+#lista-musicas .imagem-item { grid-template-columns:52px minmax(0,1fr) auto; padding:10px 12px; gap:14px; align-items:center; }
+#lista-musicas .imagem-miniatura { width:52px; height:52px; aspect-ratio:1; }
+#lista-musicas .imagem-miniatura::after { display:none; }
+#lista-musicas h4 { margin-bottom:3px; }
+#lista-musicas .imagem-status-linha { margin-top:5px; }
+#lista-musicas .imagem-acoes { max-width:none; }
+@media(max-width:600px) {
+    .musicas-ferramentas #musica-busca { flex-basis:100%; }
+    #lista-musicas .imagem-item { grid-template-columns:44px minmax(0,1fr); gap:10px; }
+    #lista-musicas .imagem-miniatura { width:44px; height:44px; }
+    #lista-musicas .imagem-acoes { grid-column:1 / -1; justify-content:flex-end; }
+}

@@ -1,0 +1,195 @@
+:root {
+    --azul: #0067b9;
+    --azul-escuro: #003f73;
+    --fundo: #eef3f8;
+    --texto: #172033;
+    --borda: #d7e0ea;
+    --perigo: #c62828;
+}
+
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+    font-family: Arial, Helvetica, sans-serif;
+    color: var(--texto);
+    background: var(--fundo);
+}
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+.oculto { display: none !important; }
+
+.login-tela {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 48px clamp(24px, 6vw, 90px) 76px;
+    background:
+        radial-gradient(circle at 18% 45%, rgba(0, 119, 210, .28), transparent 32%),
+        radial-gradient(circle at 88% 22%, rgba(0, 88, 170, .25), transparent 28%),
+        linear-gradient(135deg, #002e5f 0%, #004b91 48%, #002f66 100%);
+}
+.login-tela::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: .22;
+    background-image:
+        linear-gradient(30deg, transparent 48%, rgba(98, 184, 255, .55) 49%, transparent 50%),
+        linear-gradient(150deg, transparent 48%, rgba(98, 184, 255, .35) 49%, transparent 50%),
+        radial-gradient(circle, #4db8ff 0 2px, transparent 3px);
+    background-size: 260px 210px, 310px 250px, 150px 130px;
+    background-position: 0 0, 40px 20px, 20px 10px;
+    pointer-events: none;
+}
+.login-tela::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(0, 25, 65, .08), transparent 42%, rgba(0, 20, 55, .12));
+    pointer-events: none;
+}
+.login-conteudo {
+    position: relative;
+    z-index: 1;
+    width: min(1480px, 100%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(420px, 540px);
+    gap: clamp(54px, 8vw, 145px);
+    align-items: center;
+}
+.login-apresentacao {
+    max-width: 730px;
+    color: #fff;
+}
+.login-logo-oficial {
+    width: min(500px, 88%);
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.78);
+    border-radius: 26px;
+    background: #fff;
+    box-shadow: 0 28px 75px rgba(0,20,55,.3);
+}
+.login-logo-oficial img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.login-marca {
+    display: flex;
+    align-items: center;
+    gap: clamp(24px, 2.5vw, 40px);
+}
+.login-marca-icone {
+    width: clamp(94px, 9vw, 136px);
+    flex: 0 0 auto;
+    filter: drop-shadow(0 12px 28px rgba(0, 0, 0, .18));
+}
+.login-marca-icone svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.login-marca h1 {
+    margin: 0;
+    font-size: clamp(48px, 5.1vw, 82px);
+    line-height: .95;
+    letter-spacing: -.045em;
+    text-transform: uppercase;
+    text-shadow: 0 8px 26px rgba(0, 0, 0, .2);
+}
+.login-detalhe {
+    width: 86px;
+    height: 5px;
+    margin: 28px 0 24px calc(clamp(94px, 9vw, 136px) + clamp(24px, 2.5vw, 40px));
+    border-radius: 99px;
+    background: #ffd13d;
+}
+.login-descricao {
+    max-width: 590px;
+    margin: 0 0 0 calc(clamp(94px, 9vw, 136px) + clamp(24px, 2.5vw, 40px));
+    color: rgba(255, 255, 255, .92);
+    font-size: clamp(20px, 2vw, 31px);
+    line-height: 1.35;
+}
+.login-card {
+    width: 100%;
+    padding: 50px 48px 38px;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 25px;
+    background: rgba(255, 255, 255, .98);
+    box-shadow: 0 28px 80px rgba(0, 20, 55, .32);
+}
+.login-card-cabecalho {
+    margin-bottom: 34px;
+    text-align: center;
+}
+.login-card-cabecalho h1 {
+    margin: 0;
+    color: #05265a;
+    font-size: clamp(38px, 3.4vw, 52px);
+    line-height: 1.05;
+    letter-spacing: -.03em;
+    text-align: center;
+}
+.login-card-cabecalho p {
+    margin: 12px 0 0;
+    color: #667085;
+    font-size: 18px;
+    text-align: center;
+}
+.login-card .campo {
+    gap: 9px;
+}
+.login-card label {
+    color: #1e293b;
+    font-size: 14px;
+}
+.login-card input {
+    min-height: 56px;
+    padding: 14px 16px;
+    border-color: #c7d3e1;
+    border-radius: 11px;
+    font-size: 16px;
+}
+.login-card .botao-primario {
+    min-height: 57px;
+    font-size: 16px;
+    letter-spacing: .04em;
+    background: linear-gradient(90deg, #0067b9, #075ed2);
+    box-shadow: 0 10px 24px rgba(0, 103, 185, .2);
+}
+.login-restrito {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid #d9e1ea;
+    color: #586474;
+    font-size: 14px;
+}
+.login-restrito svg {
+    width: 23px;
+    height: 23px;
+    color: #0067b9;
+}
+.login-credito {
+    position: absolute;
+    z-index: 1;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 32px);
+    color: rgba(255, 255, 255, .86);
+    font-size: 13px;
+    text-align: center;
+}
+.login-credito strong { color: #fff; }
