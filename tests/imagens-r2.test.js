@@ -4,7 +4,6 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'admin.html'), 'utf8');
 
 function api({ usuario = { permissoes: ['imagens'] }, objeto = { ContentLength: 100, ContentType: 'image/webp' }, semConfig = false } = {}) {
     const chamadas = [];
@@ -72,38 +71,37 @@ test('confirma URL pública somente após verificar tipo e tamanho no R2', async
     }
 });
 
-function cliente({ anterior, arquivo = true, falhaSalvar = false, falhaUpload = false, falhaConfirmar = false } = {}) {
-    const chamadas = []; let salvo; let submit;
+async function cliente({ anterior, arquivo = true, falhaSalvar = false, falhaUpload = false, falhaConfirmar = false } = {}) {
+    const [{ criarClienteR2 }, { criarCadastroDeImagem }] = await Promise.all([
+        import('../painel/armazenamento-r2.mjs'), import('../painel/imagens-cadastro.mjs')
+    ]);
+    const chamadas = []; let salvo;
     const entradas = new Map();
     const valores = { 'imagem-id': anterior?.id || '', 'imagem-nome': 'Comunicado', 'imagem-duracao': '15', 'imagem-ordem': '0' };
     const file = { name: 'arte.webp', type: 'image/webp', size: 100 };
-    const contexto = vm.createContext({
-        AbortController, console: { warn() {} }, window: { setTimeout, clearTimeout },
+    const dependencias = {
         auth: { currentUser: { getIdToken: async () => 'token' } },
-        imagens: anterior ? [anterior] : [],
+        estado: { imagens: anterior ? [anterior] : [] },
         $(selector) { if (!entradas.has(selector)) entradas.set(selector, { value: valores[selector.slice(1)] || '', files: arquivo ? [file] : [], checked: true }); return entradas.get(selector); },
-        imagemForm: { addEventListener(_, fn) { submit = fn; } },
         esconderMensagem() {}, mostrarMensagem(_, mensagem) { chamadas.push(['mensagem', mensagem]); },
         validarArquivoImagem() { return ''; }, criarIdImagem() { return 'nova'; },
         otimizarImagemParaTv: async a => a, limparFormularioImagem() {},
         async salvarListaImagens(lista) { chamadas.push(['salvar']); if (falhaSalvar) throw Error('Firestore indisponível'); salvo = lista; },
         async excluirArquivoDato(id) { chamadas.push(['dato-excluir', id]); },
-        async fetch(url, options) {
+        async requisitar(url, options) {
             if (options.method === 'PUT') { chamadas.push(['put', url]); return { ok: !falhaUpload, status: falhaUpload ? 500 : 200 }; }
             const body = JSON.parse(options.body); chamadas.push([body.acao, url, body.chave]);
             assert.equal(options.headers.Authorization, 'Bearer token');
             const data = body.acao === 'solicitar-upload' ? { chave: 'imagens/nova.webp', urlUpload: 'https://upload.test' } : { chave: 'imagens/nova.webp', url: 'https://example.r2.dev/imagens/nova.webp' };
             return { ok: !(falhaConfirmar && body.acao === 'confirmar-upload'), status: 500, json: async () => data };
         }
-    });
-    const transport = html.slice(html.indexOf('        async function chamarApiR2('), html.indexOf('        async function enviarVideoParaR2('));
-    const helpers = html.slice(html.indexOf('        async function chamarApiImagensR2('), html.indexOf('        async function excluirArquivoDato('));
-    const form = html.slice(html.indexOf("        imagemForm.addEventListener('submit'"), html.indexOf("        midiaForm.addEventListener('submit'"));
-    vm.runInContext(transport + helpers + form, contexto);
-    return { chamadas, contexto, get salvo() { return salvo; }, enviar: () => submit({ preventDefault() {} }) };
+    };
+    const clienteR2 = criarClienteR2(dependencias);
+    const enviar = criarCadastroDeImagem({ ...dependencias, ...clienteR2 });
+    return { chamadas, clienteR2, get salvo() { return salvo; }, enviar: () => enviar({ preventDefault() {} }) };
 }
 test('cadastro salva a URL R2 no mesmo formato usado pela TV sem chamar Dato', async () => {
-    const c = cliente(); await c.enviar();
+    const c = await cliente(); await c.enviar();
     assert.equal(c.salvo[0].provedor, 'r2'); assert.equal(c.salvo[0].url, 'https://example.r2.dev/imagens/nova.webp');
     assert.equal(c.salvo[0].imagemR2Chave, 'imagens/nova.webp'); assert.equal(c.salvo[0].datoId, '');
     assert.ok(c.chamadas.some(x => x[0] === 'solicitar-upload' && x[1] === '/api/r2-imagens'));
@@ -111,30 +109,30 @@ test('cadastro salva a URL R2 no mesmo formato usado pela TV sem chamar Dato', a
 });
 test('editar metadados preserva imagens antigas e R2 sem reenviar o arquivo', async () => {
     for (const anterior of [{ id: 'old', url: 'https://dato.test/a.webp', datoId: 'old-dato', provedor: 'datocms' }, { id: 'old', url: 'https://example.r2.dev/imagens/old.webp', imagemR2Chave: 'imagens/old.webp', provedor: 'r2' }]) {
-        const c = cliente({ anterior, arquivo: false }); await c.enviar();
+        const c = await cliente({ anterior, arquivo: false }); await c.enviar();
         assert.equal(c.salvo[0].url, anterior.url); assert.equal(c.salvo[0].provedor, anterior.provedor);
         assert.ok(!c.chamadas.some(x => x[0] === 'solicitar-upload' || x[0].includes('excluir')));
     }
 });
 test('substituir só remove a imagem antiga depois que o cadastro foi salvo', async () => {
     for (const anterior of [{ id: 'old', url: 'https://dato.test/a.webp', datoId: 'old-dato' }, { id: 'old', imagemR2Chave: 'imagens/old.webp', url: 'https://example.r2.dev/imagens/old.webp' }]) {
-        const c = cliente({ anterior }); await c.enviar();
+        const c = await cliente({ anterior }); await c.enviar();
         assert.equal(c.salvo[0].id, 'old');
         assert.ok(c.chamadas.findIndex(x => x[0].includes('excluir')) > c.chamadas.findIndex(x => x[0] === 'salvar'));
     }
 });
 test('falha ao salvar remove só o novo envio e preserva a imagem antiga', async () => {
-    const c = cliente({ anterior: { id: 'old', datoId: 'old-dato', url: 'https://dato.test/a.webp' }, falhaSalvar: true }); await c.enviar();
+    const c = await cliente({ anterior: { id: 'old', datoId: 'old-dato', url: 'https://dato.test/a.webp' }, falhaSalvar: true }); await c.enviar();
     assert.equal(c.salvo, undefined); assert.ok(c.chamadas.some(x => x[0] === 'excluir-upload' && x[2] === 'imagens/nova.webp'));
     assert.ok(!c.chamadas.some(x => x[0] === 'dato-excluir'));
 });
 test('falha no PUT ou na confirmação não grava cadastro nem deixa envio sem limpeza', async () => {
     for (const opcoes of [{ falhaUpload: true }, { falhaConfirmar: true }]) {
-        const c = cliente(opcoes); await c.enviar(); assert.equal(c.salvo, undefined);
+        const c = await cliente(opcoes); await c.enviar(); assert.equal(c.salvo, undefined);
         assert.ok(c.chamadas.some(x => x[0] === 'excluir-upload'));
     }
 });
 test('transporte dos vídeos continua usando a rota original', async () => {
-    const c = cliente(); await vm.runInContext("chamarApiR2({ acao: 'solicitar-upload' })", c.contexto);
+    const c = await cliente(); await c.clienteR2.chamarApiR2({ acao: 'solicitar-upload' });
     assert.equal(c.chamadas[0][1], '/api/r2-videos');
 });
